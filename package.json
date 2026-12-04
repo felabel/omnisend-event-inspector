@@ -1,0 +1,11 @@
+{
+  "name": "omnisend-event-inspector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "python3 scripts/make-icons.py",
+    "test": "node --test test/lint.test.js",
+    "zip": "mkdir -p dist && rm -f dist/omnisend-event-inspector.zip && cd extension && zip -r ../dist/omnisend-event-inspector.zip . -x '.*'"
+  }
+}
