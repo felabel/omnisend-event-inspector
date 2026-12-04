@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel Preview</title>
+    <link rel="stylesheet" href="../extension/sidepanel/sidepanel.css" />
+    <style>
+      body { max-width: 420px; margin: 0 auto; min-height: 100vh; }
+    </style>
+    <script>
+      const t0 = Date.now() - 120000;
+      let n = 0;
+      const call = (method, args, extra = {}) => ({ id: `c${++n}`, ts: t0 + n * 4000, method, args, ...extra });
+      const push = (item) => call("push", [item]);
+      const lineItem = { productID: "42", productTitle: "Red Dress", productPrice: 15000, productQuantity: 1 };
+
+      const state = {
+        origin: "https://blaze.bumpa.xyz",
+        startedAt: t0,
+        pages: [
+          {
+            id: "p1", url: "https://blaze.bumpa.xyz/", ts: t0, spa: false,
+            calls: [
+              push(["brandID", "64b7f0c2a1d3e40012ab34cd"]),
+              push(["track", "$pageViewed"]),
+              push(["track", "viewed product", { origin: "api", eventVersion: "v4", properties: { product: { id: "42", currency: "NGN", price: 1500000, title: "Red Dress", url: "https://blaze.bumpa.xyz/product/red-dress/42" } } }]),
+              push(["track", "added product to cart", { origin: "api", eventVersion: "", properties: { currency: "NGN", value: "15000", lineItems: [lineItem], addedItem: lineItem } }]),
+            ],
+            requests: [
+              { id: "r1", ts: t0 + 1000, method: "GET", url: "https://omnisnippet1.com/inshop/launcher-v2.js", type: "script", params: null, body: null, statusCode: 200 },
+            ],
+          },
+          {
+            id: "p2", url: "https://blaze.bumpa.xyz/checkout", ts: t0 + 30000, spa: true,
+            calls: [
+              push(["track", "started checkout", { origin: "api", eventVersion: "", properties: { email: "_insert_user_email_", currency: "NGN", value: 15000, lineItems: [lineItem] } }]),
+              call("identifyContact", [{ email: "ada@example.com", phone: "08012345678" }]),
+              push(["track", "purchase successful", { origin: "api", eventVersion: "", properties: { orderID: "9001", currency: "NGN", value: 15000 } }]),
+              push(["track", "purchase successful", { origin: "api", eventVersion: "", properties: { orderID: "9001", currency: "NGN", value: 15000 } }]),
+            ],
+            requests: [
+              { id: "r2", ts: t0 + 50000, method: "POST", url: "https://wt.omnisend.com/events", type: "xmlhttprequest", params: null, body: { brandID: "64b7f0c2a1d3e40012ab34cd" }, statusCode: null, error: "net::ERR_BLOCKED_BY_CLIENT" },
+            ],
+          },
+        ],
+      };
+
+      const noop = { addListener() {} };
+      window.chrome = {
+        storage: { session: { get: async (key) => ({ [key]: state }) }, onChanged: noop },
+        tabs: { query: async () => [{ id: 1, windowId: 1 }], onActivated: noop },
+        runtime: { sendMessage: async () => {} },
+      };
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="../extension/sidepanel/sidepanel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Omnisend Inspector Demo</title>
+    <style>
+      body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; margin: 24px; background: #fff; color: #18181b; }
+      button { margin: 0 6px 6px 0; padding: 6px 10px; }
+      pre { background: #f4f4f2; padding: 12px; border-radius: 8px; max-height: 420px; overflow: auto; font-size: 12px; }
+    </style>
+    <script src="../extension/content/page-hook.js"></script>
+    <script>
+      window.__captured = [];
+      window.addEventListener("message", (event) => {
+        if (event.data?.source !== "omnisend-inspector") return;
+        window.__captured.push(event.data);
+        const log = document.getElementById("log");
+        if (log) log.textContent = JSON.stringify(window.__captured, null, 2);
+      });
+    </script>
+    <script>
+      window.omnisend = window.omnisend || [];
+      omnisend.push(["brandID", "demo-brand-123"]);
+      omnisend.push(["track", "$pageViewed"]);
+    </script>
+  </head>
+  <body>
+    <h1>Fake Omnisend store</h1>
+    <p>With the extension loaded, open the side panel and use the buttons. Without it, this page loads the hook directly and prints what it captured below.</p>
+    <button id="launcher">Load fake launcher</button>
+    <button id="view">Viewed product</button>
+    <button id="cart">Added to cart</button>
+    <button id="bad">Checkout with placeholder email</button>
+    <button id="identify">Identify contact</button>
+    <button id="purchase">Purchase (click twice)</button>
+    <button id="nav">In-app navigation</button>
+    <pre id="log">[]</pre>
+    <script>
+      const lineItem = { productID: "42", productTitle: "Red Dress", productPrice: 15000, productQuantity: 1 };
+
+      function loadFakeLauncher() {
+        const queued = window.omnisend;
+        const processed = [];
+        const api = {
+          push(item) { processed.push(item); return processed.length; },
+          identifyContact(contact) { processed.push(["identifyContact", contact]); },
+        };
+        queued.forEach((item) => api.push(item));
+        window.omnisend = api;
+      }
+
+      document.getElementById("launcher").onclick = loadFakeLauncher;
+      document.getElementById("view").onclick = () =>
+        omnisend.push(["track", "viewed product", { origin: "api", eventVersion: "v4", properties: { product: { id: "42", currency: "NGN", price: 1500050, title: "Red Dress" } } }]);
+      document.getElementById("cart").onclick = () =>
+        omnisend.push(["track", "added product to cart", { origin: "api", eventVersion: "", properties: { currency: "NGN", value: "15000", lineItems: [lineItem], addedItem: lineItem } }]);
+      document.getElementById("bad").onclick = () =>
+        omnisend.push(["track", "started checkout", { origin: "api", eventVersion: "", properties: { email: "_insert_user_email_", currency: "NGN", value: 15000, lineItems: [lineItem] } }]);
+      document.getElementById("identify").onclick = () => {
+        if (typeof omnisend.identifyContact === "function") omnisend.identifyContact({ email: "ada@example.com", phone: "08012345678" });
+        else alert("Load the fake launcher first: identifyContact only exists after it loads.");
+      };
+      document.getElementById("purchase").onclick = () =>
+        omnisend.push(["track", "purchase successful", { origin: "api", eventVersion: "", properties: { orderID: "9001", currency: "NGN", value: 15000 } }]);
+      let step = 0;
+      document.getElementById("nav").onclick = () => history.pushState({}, "", `/fake-step-${++step}`);
+    </script>
+  </body>
+</html>
